@@ -1,0 +1,3186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>LUMA Training College — Student Portal</title>
+
+<!-- ============================================================
+     FIREBASE SDK
+============================================================ -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<style>
+
+/* ============================================================
+   VARIABLES
+============================================================ */
+
+:root {
+    --navy: #10162B;
+    --navy-deep: #0A0E1D;
+    --amber: #E8A33D;
+    --amber-soft: #F3C978;
+    --cream: #F6F1E6;
+    --teal: #2D6461;
+
+    --green: #2ecc71;
+    --red: #e74c3c;
+    --blue: #3498db;
+
+    --text-dim: rgba(246,241,230,0.6);
+}
+
+/* ============================================================
+   RESET
+============================================================ */
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: var(--navy-deep);
+    color: var(--cream);
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+button,
+input {
+    font-family: inherit;
+}
+
+/* ============================================================
+   LOGIN BACKGROUND
+============================================================ */
+
+.stage {
+    min-height: 100vh;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 40px 20px;
+
+    position: relative;
+    overflow: hidden;
+
+    background:
+        radial-gradient(
+            ellipse 900px 500px at 50% -10%,
+            rgba(232,163,61,0.16),
+            transparent 60%
+        ),
+        linear-gradient(
+            180deg,
+            var(--navy) 0%,
+            var(--navy-deep) 100%
+        );
+}
+
+.beam {
+    position: absolute;
+
+    top: -20%;
+    left: 50%;
+
+    width: 520px;
+    height: 900px;
+
+    transform: translateX(-50%);
+
+    background:
+        conic-gradient(
+            from 180deg at 50% 0%,
+            transparent 78deg,
+            rgba(243,201,120,0.14) 90deg,
+            rgba(243,201,120,0.05) 102deg,
+            transparent 110deg
+        );
+
+    pointer-events: none;
+
+    filter: blur(2px);
+}
+
+.grain {
+    position: absolute;
+    inset: 0;
+
+    opacity: 0.035;
+
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
+    pointer-events: none;
+}
+
+.wrap {
+    position: relative;
+
+    z-index: 2;
+
+    width: 100%;
+    max-width: 480px;
+}
+
+/* ============================================================
+   LOGO
+============================================================ */
+
+.logo-section {
+    text-align: center;
+
+    background: var(--navy);
+
+    border-radius: 18px 18px 0 0;
+
+    border-bottom: 3px solid var(--amber);
+
+    overflow: hidden;
+}
+
+.logo-wrapper {
+    padding: 20px 20px 10px;
+
+    display: flex;
+
+    justify-content: center;
+    align-items: center;
+}
+
+.logo-container {
+    width: 140px;
+    height: 140px;
+
+    border-radius: 50%;
+
+    overflow: hidden;
+
+    border: 4px solid var(--amber);
+
+    background: var(--navy-deep);
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    position: relative;
+
+    box-shadow:
+        0 0 30px rgba(232,163,61,0.3),
+        inset 0 0 30px rgba(232,163,61,0.1);
+
+    transition: 0.3s;
+}
+
+.logo-container:hover {
+    border-color: var(--amber-soft);
+
+    box-shadow:
+        0 0 40px rgba(232,163,61,0.5),
+        inset 0 0 40px rgba(232,163,61,0.15);
+}
+
+#logoImage {
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+}
+
+.upload-overlay {
+    position: absolute;
+
+    bottom: 6px;
+    right: 6px;
+
+    width: 34px;
+    height: 34px;
+
+    border-radius: 50%;
+
+    border: 2px solid var(--navy);
+
+    background: rgba(232,163,61,0.9);
+
+    color: white;
+
+    cursor: pointer;
+
+    opacity: 0;
+
+    transition: 0.25s;
+}
+
+.logo-container:hover .upload-overlay {
+    opacity: 1;
+}
+
+.college-name {
+    text-align: center;
+
+    padding: 8px 20px 14px;
+}
+
+.college-name h2 {
+    margin: 0;
+
+    font-family: Georgia, serif;
+
+    font-size: 20px;
+
+    color: var(--cream);
+}
+
+.tagline {
+    margin-top: 4px;
+
+    font-size: 10px;
+
+    letter-spacing: 0.2em;
+
+    text-transform: uppercase;
+
+    color: var(--amber-soft);
+}
+
+/* ============================================================
+   LOGIN CARD
+============================================================ */
+
+.card {
+    background:
+        linear-gradient(
+            180deg,
+            rgba(20,26,48,0.92),
+            rgba(14,19,36,0.95)
+        );
+
+    border: 1px solid rgba(243,201,120,0.10);
+
+    border-radius: 0 0 18px 18px;
+
+    padding: 30px 28px 24px;
+
+    box-shadow:
+        0 30px 60px -20px rgba(0,0,0,0.6);
+}
+
+.field {
+    margin-bottom: 18px;
+}
+
+.field label {
+    display: block;
+
+    margin-bottom: 7px;
+
+    font-size: 12.5px;
+
+    font-weight: bold;
+
+    color: var(--amber-soft);
+}
+
+.input-row {
+    position: relative;
+}
+
+.field input {
+    width: 100%;
+
+    padding: 13px 14px 13px 40px;
+
+    background: rgba(246,241,230,0.04);
+
+    border: 1px solid rgba(246,241,230,0.14);
+
+    border-radius: 10px;
+
+    color: var(--cream);
+
+    outline: none;
+
+    font-size: 14px;
+}
+
+.field input::placeholder {
+    color: rgba(246,241,230,0.32);
+}
+
+.field input:focus {
+    border-color: var(--amber);
+
+    box-shadow:
+        0 0 0 3px rgba(232,163,61,0.15);
+}
+
+.icon {
+    position: absolute;
+
+    left: 13px;
+    top: 50%;
+
+    transform: translateY(-50%);
+
+    width: 16px;
+    height: 16px;
+
+    color: rgba(246,241,230,0.35);
+}
+
+.row-between {
+    display: flex;
+
+    justify-content: space-between;
+    align-items: center;
+
+    margin: 6px 0 24px;
+}
+
+.remember {
+    display: flex;
+
+    align-items: center;
+
+    gap: 7px;
+
+    font-size: 12.5px;
+
+    color: var(--text-dim);
+}
+
+.remember input {
+    accent-color: var(--amber);
+}
+
+.forgot-link {
+    font-size: 12.5px;
+
+    color: var(--amber-soft);
+
+    cursor: pointer;
+}
+
+.forgot-link:hover {
+    text-decoration: underline;
+}
+
+.signin-btn {
+    width: 100%;
+
+    padding: 13px;
+
+    border: none;
+
+    border-radius: 10px;
+
+    background:
+        linear-gradient(
+            180deg,
+            var(--amber-soft),
+            var(--amber)
+        );
+
+    color: #241505;
+
+    font-weight: bold;
+
+    cursor: pointer;
+
+    box-shadow:
+        0 10px 24px -8px rgba(232,163,61,0.55);
+}
+
+.signin-btn:hover {
+    transform: translateY(-1px);
+}
+
+.signin-btn:disabled {
+    opacity: 0.6;
+
+    cursor: not-allowed;
+}
+
+.below-card {
+    text-align: center;
+
+    margin-top: 22px;
+
+    font-size: 12px;
+
+    color: rgba(246,241,230,0.32);
+}
+
+/* ============================================================
+   DASHBOARD
+============================================================ */
+
+#dashboardView {
+    display: none;
+
+    min-height: 100vh;
+
+    padding: 30px 20px;
+
+    background: var(--navy-deep);
+
+    position: relative;
+
+    overflow: hidden;
+}
+
+.dashboard-inner {
+    position: relative;
+
+    z-index: 2;
+
+    max-width: 1150px;
+
+    margin: auto;
+}
+
+.dash-header {
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    gap: 15px;
+
+    flex-wrap: wrap;
+
+    padding-bottom: 20px;
+
+    margin-bottom: 30px;
+
+    border-bottom:
+        1px solid rgba(243,201,120,0.12);
+}
+
+.user-info h2 {
+    margin: 0;
+
+    font-family: Georgia, serif;
+
+    font-size: 23px;
+}
+
+.user-info p {
+    margin: 5px 0 0;
+
+    font-size: 13px;
+
+    color: var(--text-dim);
+}
+
+.dash-actions {
+    display: flex;
+
+    gap: 10px;
+
+    flex-wrap: wrap;
+}
+
+.logout-btn,
+.admin-btn {
+    padding: 9px 18px;
+
+    border-radius: 8px;
+
+    cursor: pointer;
+
+    font-weight: bold;
+
+    font-size: 13px;
+}
+
+.logout-btn {
+    background: rgba(232,163,61,0.15);
+
+    border: 1px solid rgba(243,201,120,0.25);
+
+    color: var(--amber-soft);
+}
+
+.admin-btn {
+    background: rgba(46,204,113,0.15);
+
+    border:
+        1px solid rgba(46,204,113,0.25);
+
+    color: #2ecc71;
+}
+
+/* ============================================================
+   STATS
+============================================================ */
+
+.stats-row {
+    display: grid;
+
+    grid-template-columns:
+        repeat(auto-fit, minmax(160px, 1fr));
+
+    gap: 15px;
+
+    margin-bottom: 30px;
+}
+
+.stat-item {
+    padding: 18px;
+
+    text-align: center;
+
+    background: rgba(20,26,48,0.65);
+
+    border:
+        1px solid rgba(243,201,120,0.08);
+
+    border-radius: 12px;
+}
+
+.stat-num {
+    font-size: 30px;
+
+    font-weight: bold;
+
+    color: var(--amber-soft);
+}
+
+.stat-label {
+    margin-top: 4px;
+
+    font-size: 11px;
+
+    text-transform: uppercase;
+
+    color: var(--text-dim);
+}
+
+/* ============================================================
+   SECTION HEADER
+============================================================ */
+
+.section-title {
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    gap: 10px;
+
+    margin-bottom: 18px;
+}
+
+.section-title h3 {
+    margin: 0;
+
+    font-family: Georgia, serif;
+
+    color: var(--amber-soft);
+
+    font-size: 21px;
+}
+
+/* ============================================================
+   SCHOOLS
+============================================================ */
+
+.school-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(auto-fit, minmax(280px, 1fr));
+
+    gap: 20px;
+}
+
+.school-card {
+    background:
+        rgba(20,26,48,0.85);
+
+    border:
+        1px solid rgba(243,201,120,0.10);
+
+    border-radius: 14px;
+
+    padding: 20px;
+
+    transition: 0.2s;
+}
+
+.school-card:hover {
+    border-color:
+        rgba(243,201,120,0.25);
+
+    transform: translateY(-2px);
+}
+
+.school-icon {
+    font-size: 28px;
+
+    margin-bottom: 8px;
+}
+
+.school-card h3 {
+    margin: 0 0 6px;
+
+    color: var(--amber-soft);
+
+    font-family: Georgia, serif;
+}
+
+.school-description {
+    margin: 0 0 14px;
+
+    font-size: 12px;
+
+    color: rgba(246,241,230,0.45);
+}
+
+.course-list {
+    list-style: none;
+
+    padding: 0;
+
+    margin: 0;
+}
+
+.course-list li {
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    gap: 8px;
+
+    padding: 9px 0;
+
+    border-bottom:
+        1px solid rgba(246,241,230,0.05);
+
+    font-size: 13px;
+
+    color: rgba(246,241,230,0.8);
+}
+
+.course-code {
+    color: var(--amber-soft);
+
+    font-size: 11px;
+
+    margin-left: 8px;
+}
+
+.delete-course {
+    color: var(--red);
+
+    cursor: pointer;
+
+    margin-left: 8px;
+
+    opacity: 0.7;
+}
+
+.delete-course:hover {
+    opacity: 1;
+}
+
+.add-course-btn {
+    margin-top: 12px;
+
+    padding: 6px 14px;
+
+    border-radius: 20px;
+
+    border:
+        1px solid rgba(232,163,61,0.25);
+
+    background:
+        rgba(232,163,61,0.12);
+
+    color: var(--amber-soft);
+
+    cursor: pointer;
+}
+
+/* ============================================================
+   PROFILE
+============================================================ */
+
+.profile-card {
+    margin-top: 30px;
+
+    padding: 20px;
+
+    background: rgba(20,26,48,0.65);
+
+    border:
+        1px solid rgba(243,201,120,0.08);
+
+    border-radius: 14px;
+}
+
+.profile-card h3 {
+    margin-top: 0;
+
+    color: var(--amber-soft);
+}
+
+.profile-row {
+    display: grid;
+
+    grid-template-columns:
+        repeat(auto-fit, minmax(200px, 1fr));
+
+    gap: 15px;
+}
+
+.profile-item {
+    padding: 12px;
+
+    background:
+        rgba(255,255,255,0.03);
+
+    border-radius: 8px;
+}
+
+.profile-label {
+    display: block;
+
+    font-size: 10px;
+
+    text-transform: uppercase;
+
+    color: var(--text-dim);
+
+    margin-bottom: 4px;
+}
+
+.profile-value {
+    font-size: 14px;
+}
+
+/* ============================================================
+   LOADING
+============================================================ */
+
+.loading {
+    padding: 50px;
+
+    text-align: center;
+
+    color: var(--text-dim);
+}
+
+.spinner {
+    display: inline-block;
+
+    width: 20px;
+    height: 20px;
+
+    border: 3px solid rgba(255,255,255,0.1);
+
+    border-top-color: var(--amber);
+
+    border-radius: 50%;
+
+    animation: spin 0.8s linear infinite;
+
+    vertical-align: middle;
+
+    margin-right: 8px;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ============================================================
+   TOAST
+============================================================ */
+
+.toast {
+    position: fixed;
+
+    z-index: 9999;
+
+    left: 50%;
+    bottom: 30px;
+
+    transform: translateX(-50%);
+
+    max-width: 90%;
+
+    padding: 14px 24px;
+
+    border-radius: 10px;
+
+    background: rgba(20,26,48,0.96);
+
+    border: 1px solid var(--amber);
+
+    box-shadow:
+        0 10px 40px rgba(0,0,0,0.5);
+
+    display: none;
+
+    font-size: 14px;
+
+    text-align: center;
+}
+
+.toast.success {
+    border-color: var(--green);
+}
+
+.toast.error {
+    border-color: var(--red);
+}
+
+.toast.info {
+    border-color: var(--amber);
+}
+
+/* ============================================================
+   MOBILE
+============================================================ */
+
+@media(max-width:600px) {
+
+    .stage {
+        padding: 20px 12px;
+    }
+
+    .card {
+        padding: 24px 18px;
+    }
+
+    .logo-container {
+        width: 110px;
+        height: 110px;
+    }
+
+    .dash-header {
+        flex-direction: column;
+
+        align-items: flex-start;
+    }
+
+    .dash-actions {
+        width: 100%;
+    }
+
+    .dash-actions button {
+        flex: 1;
+    }
+
+    .school-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .course-list li {
+        align-items: flex-start;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- ============================================================
+     TOAST
+============================================================ -->
+
+<div id="toast" class="toast"></div>
+
+
+<!-- ============================================================
+     LOGIN VIEW
+============================================================ -->
+
+<div id="loginView" class="stage">
+
+    <div class="beam"></div>
+
+    <div class="grain"></div>
+
+    <div class="wrap">
+
+        <!-- LOGO -->
+
+        <div class="logo-section">
+
+            <div class="logo-wrapper">
+
+                <div class="logo-container">
+
+                    <img
+                        id="logoImage"
+                        src="IMAGES/LOGO.jpg"
+                        alt="LUMA Training College Logo"
+                    >
+
+                    <button
+                        type="button"
+                        class="upload-overlay"
+                        onclick="document.getElementById('logoUpload').click()"
+                    >
+                        📷
+                    </button>
+
+                    <input
+                        type="file"
+                        id="logoUpload"
+                        accept="image/*"
+                        hidden
+                        onchange="handleLogoUpload(event)"
+                    >
+
+                </div>
+
+            </div>
+
+            <div class="college-name">
+
+                <h2>LUMA TRAINING COLLEGE</h2>
+
+                <div class="tagline">
+                    Empowering Skills for Life
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- LOGIN FORM -->
+
+        <form
+            class="card"
+            id="loginForm"
+            onsubmit="loginWithFirebase(); return false;"
+        >
+
+            <!-- EMAIL -->
+
+            <div class="field">
+
+                <label for="username">
+                    Student ID or Email
+                </label>
+
+                <div class="input-row">
+
+                    <svg
+                        class="icon"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <circle cx="12" cy="8" r="3.5"/>
+                        <path d="M4.5 20c1.5-3.8 4.5-5.8 7.5-5.8s6 2 7.5 5.8"/>
+                    </svg>
+
+                    <input
+                        type="email"
+                        id="username"
+                        placeholder="student@luma.edu"
+                        autocomplete="username"
+                        required
+                    >
+
+                </div>
+
+            </div>
+
+
+            <!-- PASSWORD -->
+
+            <div class="field">
+
+                <label for="password">
+                    Password
+                </label>
+
+                <div class="input-row">
+
+                    <svg
+                        class="icon"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <rect
+                            x="5"
+                            y="10.5"
+                            width="14"
+                            height="9"
+                            rx="2"
+                        />
+
+                        <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>
+                    </svg>
+
+                    <input
+                        type="password"
+                        id="password"
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                        required
+                    >
+
+                </div>
+
+            </div>
+
+
+            <!-- REMEMBER / FORGOT -->
+
+            <div class="row-between">
+
+                <label class="remember">
+
+                    <input
+                        type="checkbox"
+                        id="remember"
+                    >
+
+                    Remember me
+
+                </label>
+
+                <span
+                    class="forgot-link"
+                    onclick="resetPassword()"
+                >
+                    Forgot password?
+                </span>
+
+            </div>
+
+
+            <!-- LOGIN -->
+
+            <button
+                type="submit"
+                class="signin-btn"
+                id="signinBtn"
+            >
+                Sign In
+            </button>
+
+        </form>
+
+
+        <div class="below-card">
+
+            © 2026 Luma Training College ·
+            Student Information System
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ============================================================
+     DASHBOARD
+============================================================ -->
+
+<div id="dashboardView">
+
+    <div class="beam"></div>
+
+    <div class="grain"></div>
+
+    <div class="dashboard-inner">
+
+        <!-- HEADER -->
+
+        <div class="dash-header">
+
+            <div class="user-info">
+
+                <h2>
+                    📚 Welcome,
+                    <span id="dashUserName">
+                        Student
+                    </span>
+                </h2>
+
+                <p id="dashUserEmail">
+                    Luma Training College
+                </p>
+
+            </div>
+
+
+            <div class="dash-actions">
+
+                <button
+                    id="adminButton"
+                    class="admin-btn"
+                    onclick="showAdminPanel()"
+                    style="display:none"
+                >
+                    📝 Manage Courses
+                </button>
+
+                <button
+                    class="logout-btn"
+                    onclick="logoutUser()"
+                >
+                    🚪 Logout
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <!-- STATS -->
+
+        <div class="stats-row">
+
+            <div class="stat-item">
+
+                <div
+                    class="stat-num"
+                    id="totalCourses"
+                >
+                    0
+                </div>
+
+                <div class="stat-label">
+                    Total Courses
+                </div>
+
+            </div>
+
+
+            <div class="stat-item">
+
+                <div
+                    class="stat-num"
+                    id="totalSchools"
+                >
+                    0
+                </div>
+
+                <div class="stat-label">
+                    Schools
+                </div>
+
+            </div>
+
+
+            <div class="stat-item">
+
+                <div
+                    class="stat-num"
+                    id="totalStudents"
+                >
+                    0
+                </div>
+
+                <div class="stat-label">
+                    Students
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- COURSE DATABASE -->
+
+        <div class="section-title">
+
+            <h3>
+                📖 Course Database
+            </h3>
+
+        </div>
+
+
+        <div
+            class="school-grid"
+            id="schoolGrid"
+        >
+
+            <div class="loading">
+
+                <span class="spinner"></span>
+
+                Loading courses...
+
+            </div>
+
+        </div>
+
+
+        <!-- PROFILE -->
+
+        <div class="profile-card">
+
+            <h3>
+                👤 My Profile
+            </h3>
+
+            <div class="profile-row">
+
+                <div class="profile-item">
+
+                    <span class="profile-label">
+                        Name
+                    </span>
+
+                    <span
+                        class="profile-value"
+                        id="profileName"
+                    >
+                        —
+                    </span>
+
+                </div>
+
+
+                <div class="profile-item">
+
+                    <span class="profile-label">
+                        Email
+                    </span>
+
+                    <span
+                        class="profile-value"
+                        id="profileEmail"
+                    >
+                        —
+                    </span>
+
+                </div>
+
+
+                <div class="profile-item">
+
+                    <span class="profile-label">
+                        Account Type
+                    </span>
+
+                    <span
+                        class="profile-value"
+                        id="profileRole"
+                    >
+                        Student
+                    </span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div
+            style="
+                margin-top:30px;
+                padding-top:18px;
+                border-top:1px solid rgba(243,201,120,0.08);
+                text-align:center;
+                font-size:12px;
+                color:rgba(246,241,230,0.3);
+            "
+        >
+
+            © 2026 Luma Training College ·
+            Student Information System
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+/* ============================================================
+   🔥 FIREBASE CONFIGURATION
+   ============================================================
+
+   IMPORTANT:
+   Replace ALL values below with the configuration from:
+
+   Firebase Console
+   → Project Settings
+   → Your apps
+   → Web app
+============================================================ */
+
+const firebaseConfig = {
+
+apiKey: "AIzaSyXXXXXXXXXXXXXXXX",
+  authDomain: "luma-college.firebaseapp.com",
+  projectId: "luma-college",
+  storageBucket: "luma-college.firebasestorage.app",
+  messagingSenderId: "123456789012",
+  appId: "1:123456789012:web:xxxxxxxxxxxxxxxx"
+
+};
+
+
+/* ============================================================
+   INITIALIZE FIREBASE
+============================================================ */
+
+let firebaseReady = false;
+
+try {
+
+    firebase.initializeApp(firebaseConfig);
+
+    window.auth = firebase.auth();
+
+    window.db = firebase.firestore();
+
+    firebaseReady = true;
+
+    console.log("🔥 Firebase initialized successfully.");
+
+} catch (error) {
+
+    ce initialization error:",
+        error
+    );
+
+    showToast(
+        "Firebase configuration is incorrect.",
+        "error"
+    );
+}
+
+
+/* ============================================================
+   DEFAULT COURSES
+============================================================ */
+
+const defaultCourses = {
+
+    schools: [
+
+        {
+            id: "ict",
+
+            name: "School of ICT",
+
+            icon: "💻",
+
+            description:
+                "Information & Communication Technology",
+
+            courses: [
+
+                {
+                    name:
+                        "Diploma in Information Technology",
+                    code:
+                        "DIT-101"
+                },
+
+                {
+                    name:
+                        "Certificate in Computer Packages",
+                    code:
+                        "CCP-201"
+                },
+
+                {
+                    name:
+                        "Diploma in Software Engineering",
+                    code:onsole.error(
+        "Firebas
+                        "DSE-301"
+                },
+
+                {
+                    name:
+                        "Certificate in Networking",
+                    code:
+                        "CNT-401"
+                },
+
+                {
+                    name:
+                        "Diploma in Cybersecurity",
+                    code:
+                        "DCS-501"
+                },
+
+                {
+                    name:
+                        "Certificate in Web Development",
+                    code:
+                        "CWD-601"
+                }
+
+            ]
+        },
+
+
+        {
+            id: "business",
+
+            name:
+                "School of Business",
+
+            icon: "📊",
+
+            description:
+                "Business & Management Studies",
+
+            courses: [
+
+                {
+                    name:
+                        "Diploma in Business Management",
+                    code:
+                        "DBM-101"
+                },
+
+                {
+                    name:
+                        "Certificate in Accounting",
+                    code:
+                        "CAC-201"
+                },
+
+                {
+                    name:
+                        "Diploma in Human Resource Management",
+                    code:
+                        "DHR-301"
+                },
+
+                {
+                    name:
+                        "Certificate in Marketing",
+                    code:
+                        "CMK-401"
+                },
+
+                {
+                    name:
+                        "Diploma in Entrepreneurship",
+                    code:
+                        "DEN-501"
+                },
+
+                {
+                    name:
+                        "Certificate in Public Relations",
+                    code:
+                        "CPR-601"
+                }
+
+            ]
+        },
+
+
+        {
+            id: "health",
+
+            name:
+                "School of Health Sciences",
+
+            icon: "🏥",
+
+            description:
+                "Healthcare & Clinical Studies",
+
+            courses: [
+
+                {
+                    name:
+                        "Diploma in Nursing",
+                    code:
+                        "DNU-101"
+                },
+
+                {
+                    name:
+                        "Certificate in Community Health",
+                    code:
+                        "CCH-201"
+                },
+
+                {
+                    name:
+                        "Diploma in Medical Laboratory",
+                    code:
+                        "DML-301"
+                },
+
+                {
+                    name:
+                        "Certificate in Health Records",
+                    code:
+                        "CHR-401"
+                },
+
+                {
+                    name:
+                        "Diploma in Public Health",
+                    code:
+                        "DPH-501"
+                },
+
+                {
+                    name:
+                        "Certificate in First Aid",
+                    code:
+                        "CFA-601"
+                }
+
+            ]
+        },
+
+
+        {
+            id: "languages",
+
+            name:
+                "School of Languages",
+
+            icon: "🌍",
+
+            description:
+                "Languages & Communication",
+
+            courses: [
+
+                {
+                    name:
+                        "Diploma in English & Literature",
+                    code:
+                        "DEL-101"
+                },
+
+                {
+                    name:
+                        "Certificate in French",
+                    code:
+                        "CFR-201"
+                },
+
+                {
+                    name:
+                        "Diploma in Kiswahili",
+                    code:
+                        "DKS-301"
+                },
+
+                {
+                    name:
+                        "Certificate in German",
+                    code:
+                        "CGE-401"
+                },
+
+                {
+                    name:
+                        "Diploma in Translation",
+                    code:
+                        "DTR-501"
+                },
+
+                {
+                    name:
+                        "Certificate in Sign Language",
+                    code:
+                        "CSL-601"
+                }
+
+            ]
+        }
+
+    ]
+
+};
+
+
+/* ============================================================
+   TOAST
+============================================================ */
+
+function showToast(
+    message,
+    type = "info"
+) {
+
+    const toast =
+        document.getElementById("toast");
+
+    toast.textContent = message;
+
+    toast.className =
+        "toast " + type;
+
+    toast.style.display =
+        "block";
+
+    clearTimeout(
+        toast.hideTimer
+    );
+
+    toast.hideTimer =
+        setTimeout(() => {
+
+            toast.style.display =
+                "none";
+
+        }, 4000);
+}
+
+
+/* ============================================================
+   LOGO
+============================================================ */
+
+function handleLogoUpload(event) {
+
+    const file =
+        event.target.files[0];
+
+    if (!file) return;
+
+
+    if (!file.type.startsWith("image/")) {
+
+        showToast(
+            "Please select an image.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    const reader =
+        new FileReader();
+
+
+    reader.onload =
+        function(event) {
+
+            const image =
+                event.target.result;
+
+            document
+                .getElementById("logoImage")
+                .src = image;
+
+
+            try {
+
+                localStorage.setItem(
+                    "lumaLogo",
+                    image
+                );
+
+            } catch (error) {
+
+                cgo.",
+                    error
+                );
+
+            }
+
+        };
+
+
+    reader.readAsDataURL(file);
+}
+
+
+function loadSavedLogo() {onsole.warn(
+                    "Could not save lo
+
+    try {
+
+        const savedLogo =
+            localStorage.getItem(
+                "lumaLogo"
+            );
+
+        if (savedLogo) {
+
+            document
+                .getElementById("logoImage")
+                .src = savedLogo;
+
+        }
+
+    } catch (error) {
+
+        console.warn(
+            "Could not load logo.",
+            error
+        );
+
+    }
+}
+
+
+/* ============================================================
+   RENDER COURSES
+============================================================ */
+
+function renderDashboard(
+    schools
+) {
+
+    const grid =
+        document.getElementById(
+            "schoolGrid"
+        );
+
+
+    grid.innerHTML = "";
+
+
+    if (
+        !schools ||
+        schools.length === 0
+    ) {
+
+        grid.innerHTML = `
+            <div class="loading">
+                No schools found.
+            </div>
+        `;
+
+        return;
+    }
+
+
+    let totalCourses = 0;
+
+
+    schools.forEach(
+        function(school) {
+
+            const courses =
+                Array.isArray(
+                    school.courses
+                )
+                    ? school.courses
+                    : [];
+
+
+            totalCourses +=
+                courses.length;
+
+
+            const card =
+                document.createElement(
+                    "div"
+                );
+
+
+            card.className =
+                "school-card";
+
+
+            let courseHTML = "";
+
+
+            courses.forEach(
+                function(course, index) {
+
+                    courseHTML += `
+
+                        <li>
+
+                            <span>
+                                ${escapeHTML(
+                                    course.name
+                                )}
+                            </span>
+
+                            <span>
+
+                                <span
+                                    class="course-code"
+                                >
+                                    ${escapeHTML(
+                                        course.code
+                                    )}
+                                </span>
+
+                                ${
+                                    isAdmin
+                                        ? `
+                                        <span
+                                            class="delete-course"
+                                            onclick="
+                                                deleteCourse(
+                                                    '${school.id}',
+                                                    ${index}
+                                                )
+                                            "
+                                            title="Delete course"
+                                        >
+                                            ✕
+                                        </span>
+                                        `
+                                        : ""
+                                }
+
+                            </span>
+
+                        </li>
+
+                    `;
+                }
+            );
+
+
+            card.innerHTML = `
+
+                <div class="school-icon">
+                    ${escapeHTML(
+                        school.icon || "📚"
+                    )}
+                </div>
+
+                <h3>
+                    ${escapeHTML(
+                        school.name
+                    )}
+                </h3>
+
+                <p class="school-description">
+                    ${escapeHTML(
+                        school.description || ""
+                    )}
+                </p>
+
+                <ul class="course-list">
+
+                    ${courseHTML}
+
+                </ul>
+
+                ${
+                    isAdmin
+                        ? `
+                            <button
+                                class="add-course-btn"
+                                onclick="
+                                    addCoursePrompt(
+                                        '${school.id}'
+                                    )
+                                "
+                            >
+                                + Add Course
+                            </button>
+                        `
+                        : ""
+                }
+
+            `;
+
+
+            grid.appendChild(card);
+
+        }
+    );
+
+
+    document
+        .getElementById(
+            "totalCourses"
+        )
+        .textContent =
+        totalCourses;
+
+
+    document
+        .getElementById(
+            "totalSchools"
+        )
+        .textContent =
+        schools.length;
+}
+
+
+/* ============================================================
+   SECURITY HELPER
+============================================================ */
+
+function escapeHTML(value) {
+
+    const div =
+        document.createElement(
+            "div"
+        );
+
+    div.textContent =
+        value ?? "";
+
+    return div.innerHTML;
+}
+
+
+/* ============================================================
+   FIRESTORE
+============================================================ */
+
+async function loadCoursesFromFirestore() {
+
+    if (!firebaseReady) {
+
+        renderDashboard(
+            defaultCourses.schools
+        );
+
+        return;
+    }
+
+
+    try {
+
+        const ref =
+            db.collection(
+                "config"
+            ).doc(
+                "courses"
+            );
+
+
+        const snapshot =
+            await ref.get();
+
+
+        if (snapshot.exists) {
+
+            const data =
+                snapshot.data();
+
+
+            if (
+                data &&
+                Array.isArray(
+                    data.schools
+                )
+            ) {
+
+                renderDashboard(
+                    data.schools
+                );
+
+                return;
+            }
+        }
+
+
+        /*
+         * Firestore does not have courses yet.
+         * Create them.
+         */
+
+        await ref.set(
+            defaultCourses
+        );
+
+
+        renderDashboard(
+            defaultCourses.schools
+        );
+
+
+        showToast(
+            "Default courses created.",
+            "success"
+        );
+
+
+    } catch (error) {
+
+        console.error(
+            "Firestore error:",
+            error
+        );
+
+
+        renderDashboard(
+            defaultCourses.schools
+        );
+
+
+        showToast(
+            "Could not connect to Firestore. Showing default courses.",
+            "error"
+        );
+
+    }
+}
+
+
+/* ============================================================
+   ADD COURSE
+============================================================ */
+
+async function addCourse(
+    schoolId,
+    courseName,
+    courseCode
+) {
+
+    if (!isAdmin) {
+
+        showToast(
+            "You do not have permission to add courses.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    try {
+
+        const ref =
+            db.collection(
+                "config"
+            ).doc(
+                "courses"
+            );
+
+
+        const snapshot =
+            await ref.get();
+
+
+        if (!snapshot.exists) {
+
+            showToast(
+                "Course database does not exist.",
+                "error"
+            );
+
+            return;
+        }
+
+
+        const data =
+            snapshot.data();
+
+
+        const school =
+            data.schools.find(
+                s => s.id === schoolId
+            );
+
+
+        if (!school) {
+
+            showToast(
+                "School not found.",
+                "error"
+            );
+
+            return;
+        }
+
+
+        school.courses.push({
+
+            name:
+                courseName,
+
+            code:
+                courseCode
+
+        });
+
+
+        await ref.update({
+
+            schools:
+                data.schools
+
+        });
+
+
+        showToast(
+            "Course added successfully.",
+            "success"
+        );
+
+
+        await loadCoursesFromFirestore();
+
+
+    } catch (error) {
+
+        console.error(
+            error
+        );
+
+        showToast(
+            "Could not add course.",
+            "error"
+        );
+
+    }
+}
+
+
+/* ============================================================
+   ADD COURSE PROMPT
+============================================================ */
+
+function addCoursePrompt(
+    schoolId
+) {
+
+    if (!isAdmin) {
+
+        showToast(
+            "Admin permission required.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    const name =
+        prompt(
+            "Enter course name:"
+        );
+
+
+    if (!name) return;
+
+
+    const code =
+        prompt(
+            "Enter course code:"
+        );
+
+
+    if (!code) return;
+
+
+    addCourse(
+        schoolId,
+        name.trim(),
+        code.trim()
+    );
+}
+
+
+/* ============================================================
+   DELETE COURSE
+============================================================ */
+
+async function deleteCourse(
+    schoolId,
+    courseIndex
+) {
+
+    if (!isAdmin) {
+
+        showToast(
+            "Admin permission required.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    const confirmed =
+        confirm(
+            "Are you sure you want to delete this course?"
+        );
+
+
+    if (!confirmed) return;
+
+
+    try {
+
+        const ref =
+            db.collection(
+                "config"
+            ).doc(
+                "courses"
+            );
+
+
+        const snapshot =
+            await ref.get();
+
+
+        if (!snapshot.exists) {
+
+            showToast(
+                "Course database not found.",
+                "error"
+            );
+
+            return;
+        }
+
+
+        const data =
+            snapshot.data();
+
+
+        const school =
+            data.schools.find(
+                s => s.id === schoolId
+            );
+
+
+        if (
+            !school ||
+            !school.courses[courseIndex]
+        ) {
+
+            showToast(
+                "Course not found.",
+                "error"
+            );
+
+            return;
+        }
+
+
+        const removed =
+            school.courses.splice(
+                courseIndex,
+                1
+            );
+
+
+        await ref.update({
+
+            schools:
+                data.schools
+
+        });
+
+
+        showToast(
+            `"${removed[0].name}" deleted.`,
+            "success"
+        );
+
+
+        await loadCoursesFromFirestore();
+
+
+    } catch (error) {
+
+        console.error(
+            error
+        );
+
+        showToast(
+            "Could not delete course.",
+            "error"
+        );
+
+    }
+}
+
+
+/* ============================================================
+   ADD SCHOOL
+============================================================ */
+
+async function addSchool() {
+
+    if (!isAdmin) {
+
+        showToast(
+            "Admin permission required.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    const name =
+        prompt(
+            "Enter school name:"
+        );
+
+
+    if (!name) return;
+
+
+    const id =
+        prompt(
+            "Enter school ID. Example: engineering"
+        );
+
+
+    if (!id) return;
+
+
+    const icon =
+        prompt(
+            "Enter an emoji icon:"
+        ) || "📚";
+
+
+    const description =
+        prompt(
+            "Enter school description:"
+        ) || "New School";
+
+
+    try {
+
+        const ref =
+            db.collection(
+                "config"
+            ).doc(
+                "courses"
+            );
+
+
+        const snapshot =
+            await ref.get();
+
+
+        if (!snapshot.exists) {
+
+            showToast(
+                "Course database not found.",
+                "error"
+            );
+
+            return;
+        }
+
+
+        const data =
+            snapshot.data();
+
+
+        const exists =
+            data.schools.some(
+                school =>
+                    school.id ===
+                    id.trim()
+            );
+
+
+        if (exists) {
+
+            showToast(
+                "That school ID already exists.",
+                "error"
+            );
+
+            return;
+        }
+
+
+        data.schools.push({
+
+            id:
+                id.trim(),
+
+            name:
+                name.trim(),
+
+            icon:
+                icon.trim(),
+
+            description:
+                description.trim(),
+
+            courses:
+                []
+
+        });
+
+
+        await ref.update({
+
+            schools:
+                data.schools
+
+        });
+
+
+        showToast(
+            "School added successfully.",
+            "success"
+        );
+
+
+        await loadCoursesFromFirestore();
+
+
+    } catch (error) {
+
+        console.error(
+            error
+        );
+
+        showToast(
+            "Could not add school.",
+            "error"
+        );
+
+    }
+}
+
+
+/* ============================================================
+   ADMIN PANEL
+============================================================ */
+
+function showAdminPanel() {
+
+    if (!isAdmin) {
+
+        showToast(
+            "Admin permission required.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    const action =
+        prompt(
+            "ADMIN PANEL\n\n" +
+            "1 - Add Course\n" +
+            "2 - Add School\n\n" +
+            "Enter 1 or 2:"
+        );
+
+
+    if (action === "1") {
+
+        const schoolId =
+            prompt(
+                "Enter school ID:\n" +
+                "ict\n" +
+                "business\n" +
+                "health\n" +
+                "languages"
+            );
+
+
+        if (schoolId) {
+
+            addCoursePrompt(
+                schoolId.trim()
+            );
+
+        }
+
+    } else if (action === "2") {
+
+        addSchool();
+
+    } else {
+
+        showToast(
+            "Action cancelled.",
+            "info"
+        );
+
+    }
+}
+
+
+/* ============================================================
+   STUDENT COUNT
+============================================================ */
+
+async function loadStudentCount() {
+
+    try {
+
+        const snapshot =
+            await db
+                .collection("users")
+                .where(
+                    "role",
+                    "==",
+                    "student"
+                )
+                .get();
+
+
+        document
+            .getElementById(
+                "totalStudents"
+            )
+            .textContent =
+            snapshot.size;
+
+
+    } catch (error) {
+
+        console.warn(
+            "Could not load student count:",
+            error
+        );
+
+
+        document
+            .getElementById(
+                "totalStudents"
+            )
+            .textContent =
+            "—";
+    }
+}
+
+
+/* ============================================================
+   USER ROLE
+============================================================ */
+
+let isAdmin = false;
+
+async function loadUserProfile(
+    user
+) {
+
+    isAdmin = false;
+
+
+    try {
+
+        const ref =
+            db
+                .collection("users")
+                .doc(user.uid);
+
+
+        const snapshot =
+            await ref.get();
+
+
+        if (snapshot.exists) {
+
+            const data =
+                snapshot.data();
+
+
+            isAdmin =
+                data.role === "admin";
+
+
+            document
+                .getElementById(
+                    "profileName"
+                )
+                .textContent =
+                data.name ||
+                user.displayName ||
+                user.email;
+
+
+            document
+                .getElementById(
+                    "profileRole"
+                )
+                .textContent =
+                data.role ||
+                "student";
+
+        } else {
+
+            /*
+             * Automatically create a student
+             * profile for a new authenticated user.
+             */
+
+            await ref.set({
+
+                name:
+                    user.displayName ||
+                    user.email.split("@")[0],
+
+                email:
+                    user.email,
+
+                role:
+                    "student",
+
+                createdAt:
+                    firebase.firestore.FieldValue
+                        .serverTimestamp()
+
+            });
+
+
+            document
+                .getElementById(
+                    "profileName"
+                )
+                .textContent =
+                user.email.split("@")[0];
+
+
+            document
+                .getElementById(
+                    "profileRole"
+                )
+                .textContent =
+                "student";
+
+        }
+
+
+        document
+            .getElementById(
+                "profileEmail"
+            )
+            .textContent =
+            user.email;
+
+
+        document
+            .getElementById(
+                "adminButton"
+            )
+            .style.display =
+            isAdmin
+                ? "inline-block"
+                : "none";
+
+
+    } catch (error) {
+
+        console.error(
+            "Profile error:",
+            error
+        );
+
+        showToast(
+            "Could not load student profile.",
+            "error"
+        );
+
+    }
+}
+
+
+/* ============================================================
+   LOGIN
+============================================================ */
+
+async function loginWithFirebase() {
+
+    if (!firebaseReady) {
+
+        showToast(
+            "Firebase is not configured yet.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    const email =
+        document
+            .getElementById(
+                "username"
+            )
+            .value
+            .trim();
+
+
+    const password =
+        document
+            .getElementById(
+                "password"
+            )
+            .value;
+
+
+    const remember =
+        document
+            .getElementById(
+                "remember"
+            )
+            .checked;
+
+
+    const button =
+        document
+            .getElementById(
+                "signinBtn"
+            );
+
+
+    if (!email) {
+
+        showToast(
+            "Enter your email.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    if (!password) {
+
+        showToast(
+            "Enter your password.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    button.disabled = true;
+
+    button.innerHTML =
+        '<span class="spinner"></span> Signing in...';
+
+
+    try {
+
+        /*
+         * Remember-me setting
+         */
+
+        const persistence =
+            remember
+                ? firebase.auth.Auth.Persistence.LOCAL
+                : firebase.auth.Auth.Persistence.SESSION;
+
+
+        await auth.setPersistence(
+            persistence
+        );
+
+
+        const credential =
+            await auth
+                .signInWithEmailAndPassword(
+                    email,
+                    password
+                );
+
+
+        const user =
+            credential.user;
+
+
+        await showDashboard(
+            user
+        );
+
+
+        showToast(
+            "Welcome back!",
+            "success"
+        );
+
+
+    } catch (error) {
+
+        console.error(
+            "Login error:",
+            error
+        );
+
+
+        let message =
+            "Login failed.";
+
+
+        switch (
+            error.code
+        ) {
+
+            case "auth/user-not-found":
+                message =
+                    "No account was found with this email.";
+                break;
+
+            case "auth/wrong-password":
+                message =
+                    "Incorrect password.";
+                break;
+
+            case "auth/invalid-credential":
+                message =
+                    "Incorrect email or password.";
+                break;
+
+            case "auth/invalid-email":
+                message =
+                    "Invalid email address.";
+                break;
+
+            case "auth/too-many-requests":
+                message =
+                    "Too many attempts. Try again later.";
+                break;
+
+            case "auth/network-request-failed":
+                message =
+                    "Internet connection problem.";
+                break;
+
+        }
+
+
+        showToast(
+            message,
+            "error"
+        );
+
+    } finally {
+
+        button.disabled = false;
+
+        button.innerHTML =
+            "Sign In";
+
+    }
+}
+
+
+/* ============================================================
+   SHOW DASHBOARD
+============================================================ */
+
+async function showDashboard(
+    user
+) {
+
+    const login =
+        document.getElementById(
+            "loginView"
+        );
+
+
+    const dashboard =
+        document.getElementById(
+            "dashboardView"
+        );
+
+
+    login.style.display =
+        "none";
+
+
+    dashboard.style.display =
+        "block";
+
+
+    const name =
+        user.displayName ||
+        user.email.split("@")[0];
+
+
+    document
+        .getElementById(
+            "dashUserName"
+        )
+        .textContent =
+        name;
+
+
+    document
+        .getElementById(
+            "dashUserEmail"
+        )
+        .textContent =
+        user.email +
+        " · Luma Training College";
+
+
+    await loadUserProfile(
+        user
+    );
+
+
+    await loadCoursesFromFirestore();
+
+
+    await loadStudentCount();
+
+}
+
+
+/* ============================================================
+   PASSWORD RESET
+============================================================ */
+
+async function resetPassword() {
+
+    const email =
+        document
+            .getElementById(
+                "username"
+            )
+            .value
+            .trim();
+
+
+    if (!email) {
+
+        showToast(
+            "Enter your email address first.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    try {
+
+        await auth
+            .sendPasswordResetEmail(
+                email
+            );
+
+
+        showToast(
+            "Password reset email sent.",
+            "success"
+        );
+
+
+    } catch (error) {
+
+        console.error(
+            error
+        );
+
+
+        let message =
+            "Could not send password reset email.";
+
+
+        if (
+            error.code ===
+            "auth/user-not-found"
+        ) {
+
+            message =
+                "No account exists with this email.";
+
+        }
+
+
+        showToast(
+            message,
+            "error"
+        );
+
+    }
+}
+
+
+/* ============================================================
+   LOGOUT
+============================================================ */
+
+async function logoutUser() {
+
+    try {
+
+        await auth.signOut();
+
+
+        document
+            .getElementById(
+                "dashboardView"
+            )
+            .style.display =
+            "none";
+
+
+        document
+            .getElementById(
+                "loginView"
+            )
+            .style.display =
+            "flex";
+
+
+        document
+            .getElementById(
+                "password"
+            )
+            .value =
+            "";
+
+
+        showToast(
+            "Logged out successfully.",
+            "info"
+        );
+
+
+    } catch (error) {
+
+        console.error(
+            "Logout error:",
+            error
+        );
+
+    }
+}
+
+
+/* ============================================================
+   AUTH STATE
+============================================================ */
+
+if (firebaseReady) {
+
+    auth.onAuthStateChanged(
+        async function(user) {
+
+            if (user) {
+
+                await showDashboard(
+                    user
+                );
+
+            } else {
+
+                document
+                    .getElementById(
+                        "loginView"
+                    )
+                    .style.display =
+                    "flex";
+
+
+                document
+                    .getElementById(
+                        "dashboardView"
+                    )
+                    .style.display =
+                    "none";
+
+            }
+
+        }
+    );
+
+}
+
+
+/* ============================================================
+   ENTER KEY
+============================================================ */
+
+document.addEventListener(
+    "keydown",
+    function(event) {
+
+        if (
+            event.key ===
+            "Enter"
+        ) {
+
+            const login =
+                document.getElementById(
+                    "loginView"
+                );
+
+
+            if (
+                login.style.display !==
+                "none"
+            ) {
+
+                loginWithFirebase();
+
+            }
+
+        }
+
+    }
+);
+
+
+/* ============================================================
+   INITIALIZATION
+============================================================ */
+
+document.addEventListener(
+    "DOMContentLoaded",
+    function() {
+
+        document
+            .getElementById(
+                "loginView"
+            )
+            .style.display =
+            "flex";
+
+
+        document
+            .getElementById(
+                "dashboardView"
+            )
+            .style.display =
+            "none";
+
+
+        loadSavedLogo();
+
+    }
+);
+
+
+console.log(
+    "🔥 LUMA Student Portal loaded."
+);
+
+</script>
+
+</body>
+</html>
